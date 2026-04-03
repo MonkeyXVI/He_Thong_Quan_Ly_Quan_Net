@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  fullName  String
+  role      String   @default("CASHIER") // ADMIN, MANAGER, CASHIER
+  createdAt DateTime @default(now())
+
+  // Relations
+  shifts    Shift[]
+  sessions  Session[]
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  username    String?  @unique
+  password    String?
+  fullName    String
+  phoneNumber String?
+  balance     Float    @default(0)
+  isMember    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  sessions    Session[]
+}
+
+model Computer {
+  id                 String    @id @default(cuid())
+  name               String    @unique
+  status             String    @default("IDLE") // IDLE, IN_USE, MAINTENANCE, OFFLINE
+  group              String    @default("NORMAL") // NORMAL, VIP, GAMING, STREAMING
+  pricePerHour       Float     @default(5000)
+  memberPricePerHour Float     @default(4000)
+
+  sessions           Session[]
+}
+
+model Session {
+  id          String    @id @default(cuid())
+  startTime   DateTime  @default(now())
+  endTime     DateTime?
+  totalTime   Int?      // In minutes
+  totalCost   Float?    
+  prepaidAmount Float   @default(0)
+  status      String    @default("ACTIVE") // ACTIVE, COMPLETED, CANCELLED
+
+  computer    Computer  @relation(fields: [computerId], references: [id])
+  computerId  String
+  
+  customer    Customer? @relation(fields: [customerId], references: [id])
+  customerId  String?
+  
+  staff       User?     @relation(fields: [staffId], references: [id])
+  staffId     String?
+
+  orders      Order[]
+  payments    Payment[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  category    String   
+  price       Float
+  stock       Int      @default(0)
+  image       String?
+
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  session     Session  @relation(fields: [sessionId], references: [id])
+  sessionId   String
+  totalAmount Float    @default(0)
+  createdAt   DateTime @default(now())
+  status      String   @default("UNPAID") // UNPAID, PAID, CANCELLED
+
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  quantity  Int
+  price     Float   
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  session       Session  @relation(fields: [sessionId], references: [id])
+  sessionId     String
+  amount        Float
+  method        String   // CASH, BANK_TRANSFER, MEMBER_CARD
+  createdAt     DateTime @default(now())
+}
+
+model Shift {
+  id          String   @id @default(cuid())
+  staff       User     @relation(fields: [staffId], references: [id])
+  staffId     String
+  startTime   DateTime
+  endTime     DateTime?
+  notes       String?
+}
